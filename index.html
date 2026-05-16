@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title id="tabTitle">প্রিমিয়াম লেদার ওয়ালেট | Wallet Villa</title>
+    <title id="tabTitle">প্রিমিয়াম লেদার ওয়ালেট | Wallet Villa</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
@@ -44,7 +44,7 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
-        // আপনার দেওয়া ফায়ারবেস কনফিগারেশন চাবি
+        // আপনার দেওয়া ফায়ারবেস কনফিগারেশন চাবি
         const firebaseConfig = {
             apiKey: "AIzaSyDWIY-BLOzDcM6FHao71DMWn8yI18BZYLY",
             authDomain: "wallet-villa-ea775.firebaseapp.com",
@@ -58,7 +58,7 @@
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
 
-        // গ্লোবাল উইন্ডো অবজেক্টে সেট করা যাতে সাধারণ স্ক্রিপ্ট থেকে ডেটাবেজ এক্সেস করা যায়
+        // গ্লোবাল উইন্ডো অবজেক্টে সেট করা যাতে সাধারণ স্ক্রিপ্ট থেকে ডেটাবেজ এক্সেস করা যায়
         window.fbDB = db;
         window.fbRef = ref;
         window.fbSet = set;
@@ -74,7 +74,7 @@
 
         <nav class="bg-white shadow-md sticky top-0 z-50">
             <div class="container mx-auto px-6 py-4 flex justify-between items-center">
-                <div class="text-2xl font-bold text-blue-700"><span id="logoBrand">Jui Store</span></div>
+                <div class="text-2xl font-bold text-blue-700"><span id="logoBrand">Wallet Villa</span></div>
                 <div class="hidden md:flex space-x-8 font-semibold">
                     <a href="#" class="hover:text-blue-600">হোম</a>
                     <a href="#products" class="hover:text-blue-600">কালেকশন</a>
@@ -87,7 +87,7 @@
             <div class="container mx-auto flex flex-col md:flex-row items-center">
                 <div class="md:w-1/2 mb-12 md:mb-0">
                     <span class="bg-orange-500 text-white px-4 py-1 rounded-full text-sm font-bold mb-4 inline-block btn-accent" id="heroBadge">নতুন কালেকশন ২০২৬</span>
-                    <h1 class="text-4xl md:text-6xl font-bold leading-tight mb-6" id="heroHeadline">আপনার স্টাইলের সাথে মানানসই <span class="text-orange-300" id="heroHighlight">প্রিমিয়াম ওয়ালেট</span></h1>
+                    <h1 class="text-4xl md:text-6xl font-bold leading-tight mb-6" id="heroHeadline">আপনার স্টাইলের সাথে মানানসই <span class="text-orange-300" id="heroHighlight">প্রিমিয়াম ওয়ালেট</span></h1>
                     <p class="text-lg text-blue-100 mb-8" id="heroSubtext">১০০% আসল লেদার এবং নিখুঁত ফিনিশিং। আজই আপনার পছন্দেরটি বেছে নিন।</p>
                     <div class="flex space-x-4">
                         <a href="#products" class="bg-white text-blue-700 px-8 py-3 rounded-lg font-bold shadow-lg hover:bg-gray-100" style="color: var(--primary-color);">শপ করুন</a>
@@ -137,7 +137,7 @@
 
     <div id="adminArea" class="p-4 md:p-10 max-w-7xl mx-auto space-y-8 bg-gray-100 min-h-screen text-gray-800">
         <div class="flex justify-between items-center border-b pb-4 bg-white p-4 rounded-xl shadow-sm">
-            <h1 class="text-2xl font-bold text-blue-700">অ্যাডমিন মাস্টার充কন্ট্রোল</h1>
+            <h1 class="text-2xl font-bold text-blue-700">অ্যাডমিন মাস্টার কন্ট্রোল</h1>
             <button onclick="location.reload()" class="bg-red-500 text-white px-4 py-2 rounded font-bold">লগআউট</button>
         </div>
 
@@ -217,7 +217,7 @@
             r.onload = () => res(r.result);
         });
 
-        // ফায়ারবেস ডেটা সিনক্রোনাইজেশন চালু করার লজিক
+        // ফায়ারবেস ডেটা সিনক্রোনাইজেশন চালু করার লজিক
         window.addEventListener('load', () => {
             const checkFB = setInterval(() => {
                 if (window.fbDB) {
@@ -291,7 +291,7 @@
             };
             
             window.fbSet(window.fbRef(window.fbDB, 'meta'), metaUpdate)
-                .then(() => alert('সব সেটিংস ডাটাবেজে লাইভ সেভ হয়েছে!'));
+                .then(() => alert('সব সেটিংস ডাটাবেজে লাইভ সেভ হয়েছে!'));
         }
 
         function updateAdminInputFields() {
@@ -327,7 +327,7 @@
             
             window.fbSet(window.fbRef(window.fbDB, 'products'), tempProducts)
                 .then(() => {
-                    alert("প্রোডাক্ট ডাটাবেজে সফলভাবে সংরক্ষিত হয়েছে!");
+                    alert("প্রোডাক্ট ডাটাবেজে সফলভাবে সংরক্ষিত হয়েছে!");
                     document.getElementById('pName').value = "";
                     document.getElementById('pPrice').value = "";
                     document.getElementById('pStock').value = "";
@@ -393,7 +393,7 @@
         function renderUserView() {
             document.getElementById('logoBrand').innerText = globalMeta.siteName || 'Wallet Villa';
             document.getElementById('tabTitle').innerText = globalMeta.siteName || 'Premium Wallet';
-            document.getElementById('heroHeadline').innerHTML = globalMeta.heroHeadline || 'আপনার স্টাইলের সাথে মানানসই <span class="text-orange-300" id="heroHighlight">প্রিমিয়াম ওয়ালেট</span>';
+            document.getElementById('heroHeadline').innerHTML = globalMeta.heroHeadline || 'আপনার স্টাইলের সাথে মানানসই <span class="text-orange-300" id="heroHighlight">প্রিমিয়াম ওয়ালেট</span>';
             document.getElementById('heroSubtext').innerText = globalMeta.heroSubtext || '১০০% আসল লেদার এবং নিখুঁত ফিনিশিং। আজই আপনার পছন্দেরটি বেছে নিন।';
             document.getElementById('dispBkash').innerText = globalMeta.bkash || '০১৭XXXXXXXX';
             document.getElementById('dispNagad').innerText = globalMeta.nagad || '০১৮XXXXXXXX';
@@ -459,7 +459,7 @@
             window.fbSet(window.fbRef(window.fbDB, 'products'), tempProducts).then(() => {
                 return window.fbSet(window.fbRef(window.fbDB, 'orders'), tempOrders);
             }).then(() => {
-                alert('অর্ডার সফল হয়েছে!');
+                alert('অর্ডার সফল হয়েছে!');
                 document.getElementById('orderForm').reset();
                 document.getElementById('selectionBox').classList.add('hidden');
                 selectedIdx = -1;
