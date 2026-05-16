@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="bn">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title id="tabTitle">প্রিমিয়াম লেদার ওয়ালেট | Wallet Villa</title>
+    <title id="tabTitle">প্রিমিয়াম লেদার ওয়ালেট | Jui Electronics</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
@@ -40,6 +39,31 @@
         .btn-accent { background-color: var(--accent-color); }
         .text-primary { color: var(--primary-color); }
     </style>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        // আপনার দেওয়া ফায়ারবেস কনফিগারেশন চাবি
+        const firebaseConfig = {
+            apiKey: "AIzaSyDWIY-BLOzDcM6FHao71DMWn8yI18BZYLY",
+            authDomain: "wallet-villa-ea775.firebaseapp.com",
+            databaseURL: "https://wallet-villa-ea775-default-rtdb.firebaseio.com",
+            projectId: "wallet-villa-ea775",
+            storageBucket: "wallet-villa-ea775.firebasestorage.app",
+            messagingSenderId: "921000695298",
+            appId: "1:921000695298:web:222d47867ef796d8c8b91b"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // গ্লোবাল উইন্ডো অবজেক্টে সেট করা যাতে সাধারণ স্ক্রিপ্ট থেকে ডেটাবেজ এক্সেস করা যায়
+        window.fbDB = db;
+        window.fbRef = ref;
+        window.fbSet = set;
+        window.fbOnValue = onValue;
+    </script>
 </head>
 <body class="bg-gray-50 text-gray-800">
 
@@ -113,7 +137,7 @@
 
     <div id="adminArea" class="p-4 md:p-10 max-w-7xl mx-auto space-y-8 bg-gray-100 min-h-screen text-gray-800">
         <div class="flex justify-between items-center border-b pb-4 bg-white p-4 rounded-xl shadow-sm">
-            <h1 class="text-2xl font-bold text-blue-700">অ্যাডমিন মাস্টার কন্ট্রোল</h1>
+            <h1 class="text-2xl font-bold text-blue-700">অ্যাডমিন মাস্টার充কন্ট্রোল</h1>
             <button onclick="location.reload()" class="bg-red-500 text-white px-4 py-2 rounded font-bold">লগআউট</button>
         </div>
 
@@ -142,7 +166,7 @@
                     <label class="text-sm">অ্যাকসেন্ট (বাটন):</label>
                     <input id="aColor" type="color" class="h-10 w-20 cursor-pointer">
                 </div>
-                <p class="text-[10px] text-gray-400">*কালার পরিবর্তনের পর 'আপডেট' বাটনে ক্লিক করুন।</p>
+                <p class="text-[10px] text-gray-400">*কালার পরিবর্তনের পর 'আপডেট' বাটন বা থিম আপডেটে ক্লিক করুন।</p>
                 <button onclick="saveMeta()" class="w-full bg-purple-600 text-white py-2 rounded font-bold hover:bg-purple-700 transition">থিম আপডেট</button>
             </div>
 
@@ -185,16 +209,58 @@
     </div>
 
     <script>
+        // রিয়েল-টাইম গ্লোবাল অবজেক্ট ভ্যারিয়েবল
+        let globalMeta = {}, globalProducts = [], globalSlides = [], globalOrders = [];
+
         const toB64 = f => new Promise((res) => {
             const r = new FileReader(); r.readAsDataURL(f);
             r.onload = () => res(r.result);
         });
 
-        // থিম লোড ফাংশন
+        // ফায়ারবেস ডেটা সিনক্রোনাইজেশন চালু করার লজিক
+        window.addEventListener('load', () => {
+            const checkFB = setInterval(() => {
+                if (window.fbDB) {
+                    clearInterval(checkFB);
+                    startFirebaseSync();
+                }
+            }, 100);
+        });
+
+        function startFirebaseSync() {
+            // ১. মেটা সেটিংস রিয়েল-টাইম ডাউনলোড
+            window.fbOnValue(window.fbRef(window.fbDB, 'meta'), (snapshot) => {
+                globalMeta = snapshot.val() || {};
+                applyTheme();
+                renderUserView();
+                updateAdminInputFields();
+            });
+
+            // ২. প্রোডাক্ট ডাটা রিয়েল-টাইম ডাউনলোড
+            window.fbOnValue(window.fbRef(window.fbDB, 'products'), (snapshot) => {
+                globalProducts = snapshot.val() || [];
+                renderUserView();
+                renderAdminInventory();
+            });
+
+            // ৩. স্লাইডার ইমেজ রিয়েল-টাইম ডাউনলোড
+            window.fbOnValue(window.fbRef(window.fbDB, 'slides'), (snapshot) => {
+                globalSlides = snapshot.val() || ["https://images.unsplash.com/photo-1627123424574-724758594e93?q=80&w=1200"];
+                renderSlider();
+                renderAdminSliderPreview();
+            });
+
+            // ৪. অর্ডার লিস্ট রিয়েল-টাইম ডাউনলোড
+            window.fbOnValue(window.fbRef(window.fbDB, 'orders'), (snapshot) => {
+                globalOrders = snapshot.val() || [];
+                renderAdminOrders();
+            });
+        }
+
         function applyTheme() {
-            const pColor = localStorage.getItem('primaryColor') || '#1e3a8a';
-            const sColor = localStorage.getItem('secondaryColor') || '#3b82f6';
-            const aColor = localStorage.getItem('accentColor') || '#f97316';
+            const pColor = globalMeta.primaryColor || '#1e3a8a';
+            const sColor = globalMeta.secondaryColor || '#3b82f6';
+            const aColor = globalMeta.accentColor || '#f97316';
             
             document.documentElement.style.setProperty('--primary-color', pColor);
             document.documentElement.style.setProperty('--secondary-color', sColor);
@@ -202,44 +268,77 @@
         }
 
         function adminLogin() {
-            if (prompt("অ্যাডমিন পাসওয়ার্ড দিন:") === "2006") {
+            if (prompt("অ্যাডমিন পাসওয়ার্ড দিন:") === "1234") {
                 document.getElementById('userView').style.display = 'none';
                 document.getElementById('adminArea').style.display = 'block';
-                renderAdmin();
+                updateAdminInputFields();
+                renderAdminInventory();
+                renderAdminSliderPreview();
+                renderAdminOrders();
             } else { alert("ভুল পাসওয়ার্ড!"); }
         }
 
         function saveMeta() {
-            localStorage.setItem('siteName', document.getElementById('siteTitle').value);
-            localStorage.setItem('heroHeadline', document.getElementById('hHeadline').value);
-            localStorage.setItem('heroSubtext', document.getElementById('hSubtext').value);
-            localStorage.setItem('bkash', document.getElementById('setBkash').value);
-            localStorage.setItem('nagad', document.getElementById('setNagad').value);
+            const metaUpdate = {
+                siteName: document.getElementById('siteTitle').value,
+                heroHeadline: document.getElementById('hHeadline').value,
+                heroSubtext: document.getElementById('hSubtext').value,
+                bkash: document.getElementById('setBkash').value,
+                nagad: document.getElementById('setNagad').value,
+                primaryColor: document.getElementById('pColor').value,
+                secondaryColor: document.getElementById('sColor').value,
+                accentColor: document.getElementById('aColor').value
+            };
             
-            // কালার সেভ
-            localStorage.setItem('primaryColor', document.getElementById('pColor').value);
-            localStorage.setItem('secondaryColor', document.getElementById('sColor').value);
-            localStorage.setItem('accentColor', document.getElementById('aColor').value);
-            
-            alert('সব সেটিংস সেভ হয়েছে!'); location.reload();
+            window.fbSet(window.fbRef(window.fbDB, 'meta'), metaUpdate)
+                .then(() => alert('সব সেটিংস ডাটাবেজে লাইভ সেভ হয়েছে!'));
+        }
+
+        function updateAdminInputFields() {
+            if(document.getElementById('adminArea').style.display === 'block') {
+                document.getElementById('siteTitle').value = globalMeta.siteName || '';
+                document.getElementById('hHeadline').value = globalMeta.heroHeadline || '';
+                document.getElementById('hSubtext').value = globalMeta.heroSubtext || '';
+                document.getElementById('setBkash').value = globalMeta.bkash || '';
+                document.getElementById('setNagad').value = globalMeta.nagad || '';
+                document.getElementById('pColor').value = globalMeta.primaryColor || '#1e3a8a';
+                document.getElementById('sColor').value = globalMeta.secondaryColor || '#3b82f6';
+                document.getElementById('aColor').value = globalMeta.accentColor || '#f97316';
+            }
         }
 
         async function submitProduct() {
             const name = document.getElementById('pName').value, price = document.getElementById('pPrice').value;
             const stock = document.getElementById('pStock').value, file = document.getElementById('pImage').files[0];
             const editIdx = parseInt(document.getElementById('editIdx').value);
-            let pData = JSON.parse(localStorage.getItem('myProducts') || '[]');
-            let img = editIdx > -1 ? pData[editIdx].img : "";
+            
+            let img = editIdx > -1 ? globalProducts[editIdx].img : "";
             if(file) img = await toB64(file);
             if(!name || !price || !img) return alert('তথ্য দিন!');
+            
             const newP = { name, price, stock: parseInt(stock), img };
-            if(editIdx > -1) pData[editIdx] = newP; else pData.push(newP);
-            localStorage.setItem('myProducts', JSON.stringify(pData));
-            location.reload();
+            let tempProducts = [...globalProducts];
+            
+            if(editIdx > -1) {
+                tempProducts[editIdx] = newP;
+            } else {
+                tempProducts.push(newP);
+            }
+            
+            window.fbSet(window.fbRef(window.fbDB, 'products'), tempProducts)
+                .then(() => {
+                    alert("প্রোডাক্ট ডাটাবেজে সফলভাবে সংরক্ষিত হয়েছে!");
+                    document.getElementById('pName').value = "";
+                    document.getElementById('pPrice').value = "";
+                    document.getElementById('pStock').value = "";
+                    document.getElementById('pImage').value = "";
+                    document.getElementById('editIdx').value = "-1";
+                    document.getElementById('addBtn').innerText = "প্রোডাক্ট সেভ";
+                });
         }
 
         function editItem(i) {
-            const p = JSON.parse(localStorage.getItem('myProducts'))[i];
+            const p = globalProducts[i];
             document.getElementById('pName').value = p.name;
             document.getElementById('pPrice').value = p.price;
             document.getElementById('pStock').value = p.stock;
@@ -250,56 +349,57 @@
 
         function delItem(i) {
             if(confirm('মুছে ফেলবেন?')) {
-                let p = JSON.parse(localStorage.getItem('myProducts'));
-                p.splice(i,1); localStorage.setItem('myProducts', JSON.stringify(p)); renderAdmin();
+                let tempProducts = [...globalProducts];
+                tempProducts.splice(i,1);
+                window.fbSet(window.fbRef(window.fbDB, 'products'), tempProducts);
             }
         }
 
         async function uploadSlide() {
             const file = document.getElementById('slideInput').files[0];
             if(!file) return alert("ছবি দিন!");
-            let s = JSON.parse(localStorage.getItem('mySlides') || '[]');
-            s.push(await toB64(file));
-            localStorage.setItem('mySlides', JSON.stringify(s));
-            location.reload();
+            let tempSlides = globalSlides[0] === "https://images.unsplash.com/photo-1627123424574-724758594e93?q=80&w=1200" ? [] : [...globalSlides];
+            tempSlides.push(await toB64(file));
+            window.fbSet(window.fbRef(window.fbDB, 'slides'), tempSlides).then(() => {
+                document.getElementById('slideInput').value = "";
+            });
         }
 
         function removeSlide(i) {
-            let s = JSON.parse(localStorage.getItem('mySlides'));
-            s.splice(i,1); localStorage.setItem('mySlides', JSON.stringify(s)); renderAdmin();
+            let tempSlides = [...globalSlides];
+            tempSlides.splice(i,1);
+            if(tempSlides.length === 0) tempSlides = ["https://images.unsplash.com/photo-1627123424574-724758594e93?q=80&w=1200"];
+            window.fbSet(window.fbRef(window.fbDB, 'slides'), tempSlides);
         }
 
         function delOrder(i) {
-            let orders = JSON.parse(localStorage.getItem('orders'));
-            let pData = JSON.parse(localStorage.getItem('myProducts'));
-            const realIdx = orders.length - 1 - i;
-            const pName = orders[realIdx].product.split(" (৳")[0];
-            pData.forEach(p => { if(p.name === pName) p.stock += 1; });
-            orders.splice(realIdx, 1);
-            localStorage.setItem('myProducts', JSON.stringify(pData));
-            localStorage.setItem('orders', JSON.stringify(orders));
-            renderAdmin();
+            if(confirm('এই অর্ডার রেকর্ডটি মুছে ফেলবেন? বাতিল করলে স্টক ১টি ফেরত যাবে।')) {
+                let tempOrders = [...globalOrders];
+                let tempProducts = [...globalProducts];
+                const realIdx = tempOrders.length - 1 - i;
+                const pName = tempOrders[realIdx].product.split(" (৳")[0];
+                
+                tempProducts.forEach(p => { 
+                    if(p.name === pName) p.stock += 1; 
+                });
+                
+                tempOrders.splice(realIdx, 1);
+                window.fbSet(window.fbRef(window.fbDB, 'products'), tempProducts).then(() => {
+                    return window.fbSet(window.fbRef(window.fbDB, 'orders'), tempOrders);
+                });
+            }
         }
 
-        function renderUser() {
-            applyTheme();
-            const products = JSON.parse(localStorage.getItem('myProducts') || '[]');
-            const slides = JSON.parse(localStorage.getItem('mySlides') || '["https://images.unsplash.com/photo-1627123424574-724758594e93?q=80&w=1200"]');
-            
-            document.getElementById('logoBrand').innerText = localStorage.getItem('siteName') || 'Jui Store';
-            document.getElementById('tabTitle').innerText = localStorage.getItem('siteName') || 'Premium Wallet';
-            document.getElementById('heroHeadline').innerText = localStorage.getItem('heroHeadline') || 'আপনার স্টাইলের সাথে মানানসই প্রিমিয়াম ওয়ালেট';
-            document.getElementById('heroSubtext').innerText = localStorage.getItem('heroSubtext') || '১০০% আসল লেদার এবং নিখুঁত ফিনিশিং। আজই আপনার পছন্দেরটি বেছে নিন।';
-            document.getElementById('dispBkash').innerText = localStorage.getItem('bkash') || '০১৭XXXXXXXX';
-            document.getElementById('dispNagad').innerText = localStorage.getItem('nagad') || '০১৮XXXXXXXX';
-            document.getElementById('whatsappLink').href = "https://wa.me/88" + localStorage.getItem('bkash');
+        function renderUserView() {
+            document.getElementById('logoBrand').innerText = globalMeta.siteName || 'Jui Store';
+            document.getElementById('tabTitle').innerText = globalMeta.siteName || 'Premium Wallet';
+            document.getElementById('heroHeadline').innerHTML = globalMeta.heroHeadline || 'আপনার স্টাইলের সাথে মানানসই <span class="text-orange-300" id="heroHighlight">প্রিমিয়াম ওয়ালেট</span>';
+            document.getElementById('heroSubtext').innerText = globalMeta.heroSubtext || '১০০% আসল লেদার এবং নিখুঁত ফিনিশিং। আজই আপনার পছন্দেরটি বেছে নিন।';
+            document.getElementById('dispBkash').innerText = globalMeta.bkash || '০১৭XXXXXXXX';
+            document.getElementById('dispNagad').innerText = globalMeta.nagad || '০১৮XXXXXXXX';
+            document.getElementById('whatsappLink').href = "https://wa.me/88" + (globalMeta.bkash || '০১৭XXXXXXXX');
 
-            const slider = document.getElementById('sliderContainer');
-            slider.innerHTML = slides.map(img => `<div class="slide-item"><img src="${img}" class="w-full h-full object-cover"></div>`).join('');
-            let cur = 0;
-            if(slides.length > 1) setInterval(() => { cur = (cur+1)%slides.length; slider.style.transform = `translateX(-${cur*100}%)`; }, 5000);
-
-            document.getElementById('productGrid').innerHTML = products.map((p, i) => `
+            document.getElementById('productGrid').innerHTML = globalProducts.map((p, i) => `
                 <div class="product-card bg-white rounded-2xl shadow-lg overflow-hidden cursor-pointer ${p.stock <= 0 ? 'out-of-stock' : ''}" onclick="selectProduct(this, ${i}, '${p.name}', '${p.price}')">
                     <img src="${p.img}" class="h-64 w-full object-cover">
                     <div class="p-6 text-center text-gray-800">
@@ -311,8 +411,22 @@
             `).join('');
         }
 
+        let sliderInterval;
+        function renderSlider() {
+            const slider = document.getElementById('sliderContainer');
+            slider.innerHTML = globalSlides.map(img => `<div class="slide-item"><img src="${img}" class="w-full h-full object-cover"></div>`).join('');
+            let cur = 0;
+            if(sliderInterval) clearInterval(sliderInterval);
+            if(globalSlides.length > 1) {
+                sliderInterval = setInterval(() => { 
+                    cur = (cur+1)%globalSlides.length; 
+                    slider.style.transform = `translateX(-${cur*100}%)`; 
+                }, 5000);
+            }
+        }
+
         let selectedIdx = -1;
-        function selectProduct(el, idx, name, price) {
+        window.selectProduct = function(el, idx, name, price) {
             document.querySelectorAll('.product-card').forEach(c => c.classList.remove('selected-product'));
             el.classList.add('selected-product');
             document.getElementById('productInput').value = name + " (৳" + price + ")";
@@ -325,31 +439,35 @@
         document.getElementById('orderForm').onsubmit = (e) => {
             e.preventDefault();
             if(selectedIdx === -1) return alert('প্রোডাক্ট সিলেক্ট করুন!');
-            let allP = JSON.parse(localStorage.getItem('myProducts'));
-            if(allP[selectedIdx].stock <= 0) return alert('স্টক শেষ!');
-            allP[selectedIdx].stock -= 1; localStorage.setItem('myProducts',
-            JSON.stringify(allP));
+            let tempProducts = [...globalProducts];
+            if(tempProducts[selectedIdx].stock <= 0) return alert('স্টক শেষ!');
+            
+            tempProducts[selectedIdx].stock -= 1; 
 
-            const order = { product: document.getElementById('productInput').value, name: document.getElementById('name').value, phone: document.getElementById('phone').value, address: document.getElementById('address').value, trx: document.getElementById('trx').value, date: new Date().toLocaleString('bn-BD') };
-            let ords = JSON.parse(localStorage.getItem('orders') || '[]'); ords.push(order);
-            localStorage.setItem('orders', JSON.stringify(ords));
-            alert('অর্ডার সফল হয়েছে!'); location.reload();
+            const order = { 
+                product: document.getElementById('productInput').value, 
+                name: document.getElementById('name').value, 
+                phone: document.getElementById('phone').value, 
+                address: document.getElementById('address').value, 
+                trx: document.getElementById('trx').value, 
+                date: new Date().toLocaleString('bn-BD') 
+            };
+            
+            let tempOrders = [...globalOrders]; 
+            tempOrders.push(order);
+            
+            window.fbSet(window.fbRef(window.fbDB, 'products'), tempProducts).then(() => {
+                return window.fbSet(window.fbRef(window.fbDB, 'orders'), tempOrders);
+            }).then(() => {
+                alert('অর্ডার সফল হয়েছে!');
+                document.getElementById('orderForm').reset();
+                document.getElementById('selectionBox').classList.add('hidden');
+                selectedIdx = -1;
+            });
         }
 
-        function renderAdmin() {
-            document.getElementById('siteTitle').value = localStorage.getItem('siteName') || '';
-            document.getElementById('hHeadline').value = localStorage.getItem('heroHeadline') || '';
-            document.getElementById('hSubtext').value = localStorage.getItem('heroSubtext') || '';
-            document.getElementById('setBkash').value = localStorage.getItem('bkash') || '';
-            document.getElementById('setNagad').value = localStorage.getItem('nagad') || '';
-            
-            // কালার ভ্যালু লোড
-            document.getElementById('pColor').value = localStorage.getItem('primaryColor') || '#1e3a8a';
-            document.getElementById('sColor').value = localStorage.getItem('secondaryColor') || '#3b82f6';
-            document.getElementById('aColor').value = localStorage.getItem('accentColor') || '#f97316';
-
-            const pData = JSON.parse(localStorage.getItem('myProducts') || '[]');
-            document.getElementById('inventory').innerHTML = pData.map((p, i) => `
+        function renderAdminInventory() {
+            document.getElementById('inventory').innerHTML = globalProducts.map((p, i) => `
                 <div class="bg-gray-50 p-2 border rounded-xl text-center shadow-sm">
                     <img src="${p.img}" class="h-24 w-full object-cover rounded-lg mb-2">
                     <h3 class="text-[10px] font-bold truncate">${p.name}</h3>
@@ -359,17 +477,29 @@
                     </div>
                 </div>
             `).join('');
+        }
 
-            const slides = JSON.parse(localStorage.getItem('mySlides') || '[]');
-            document.getElementById('slidePreview').innerHTML = slides.map((s, i) => `<div class="relative min-w-[50px]"><img src="${s}" class="w-10 h-10 object-cover rounded"><button onclick="removeSlide(${i})" class="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-4 h-4 text-[8px]">X</button></div>`).join('');
-
-            const orders = JSON.parse(localStorage.getItem('orders') || '[]');
-            document.getElementById('orders').innerHTML = orders.slice().reverse().map((o, i) => `
-                <tr class="hover:bg-gray-50"><td class="p-4 text-xs">${o.date}</td><td class="p-4 font-bold text-blue-700 text-xs">${o.product}</td><td class="p-4 text-xs">${o.name}<br>${o.phone}</td><td class="p-4 text-center"><button onclick="delOrder(${i})" class="text-red-500 underline text-xs font-bold">Delete</button></td></tr>
+        function renderAdminSliderPreview() {
+            document.getElementById('slidePreview').innerHTML = globalSlides.map((s, i) => `
+                <div class="relative min-w-[50px]">
+                    <img src="${s}" class="w-10 h-10 object-cover rounded">
+                    <button onclick="removeSlide(${i})" class="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-4 h-4 text-[8px]">X</button>
+                </div>
             `).join('');
         }
 
-        renderUser();
+        function renderAdminOrders() {
+            document.getElementById('orders').innerHTML = globalOrders.slice().reverse().map((o, i) => `
+                <tr class="hover:bg-gray-50">
+                    <td class="p-4 text-xs">${o.date}</td>
+                    <td class="p-4 font-bold text-blue-700 text-xs">${o.product}</td>
+                    <td class="p-4 text-xs">${o.name}<br>${o.phone}<br><span class="text-gray-500">${o.address}</span><br><b class="text-green-600">Trx: ${o.trx}</b></td>
+                    <td class="p-4 text-center">
+                        <button onclick="delOrder(${i})" class="text-red-500 underline text-xs font-bold">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
     </script>
 </body>
 </html>
